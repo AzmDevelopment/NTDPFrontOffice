@@ -132,7 +132,7 @@ export class LoginPage {
     
     // Verify the value was entered correctly
     await expect(input).toHaveValue(saudiId);
-    console.log(`✅ Saudi ID entered successfully: ${saudiId}`);
+    console.log('✅ Saudi ID entered successfully');
   }
 
   /**
@@ -186,7 +186,7 @@ export class LoginPage {
     // Check for login failure error message
     const errorMessage = await this.page.locator(':has-text("Login failed")').textContent().catch(() => null);
     if (errorMessage) {
-      throw new Error(`Login failed with Saudi ID ${saudiId}: ${errorMessage}`);
+      throw new Error(`Login failed: ${errorMessage}`);
     }
   }
 

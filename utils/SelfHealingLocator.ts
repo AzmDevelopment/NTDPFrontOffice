@@ -131,6 +131,10 @@ export class SelfHealingLocator {
     throw new Error(`❌ Could not find ${identifier} by any text pattern`);
   }
 
+  private escapeCSSAttributeValue(value: string): string {
+    return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+  }
+
   /**
    * Find input field using multiple strategies
    */
@@ -144,12 +148,13 @@ export class SelfHealingLocator {
     identifier: string;
   }): Promise<Locator> {
     const selectors: string[] = [];
+    const esc = (v: string) => this.escapeCSSAttributeValue(v);
 
     // Build selector list
-    if (options.type && options.name) selectors.push(`input[type="${options.type}"][name*="${options.name}"]`);
-    if (options.id) selectors.push(`input[id*="${options.id}"]`);
-    if (options.name) selectors.push(`input[name*="${options.name}"]`);
-    if (options.type) selectors.push(`input[type="${options.type}"]`);
+    if (options.type && options.name) selectors.push(`input[type="${esc(options.type)}"][name*="${esc(options.name)}"]`);
+    if (options.id) selectors.push(`input[id*="${esc(options.id)}"]`);
+    if (options.name) selectors.push(`input[name*="${esc(options.name)}"]`);
+    if (options.type) selectors.push(`input[type="${esc(options.type)}"]`);
     if (options.placeholder) {
       try {
         const element = this.page.getByPlaceholder(options.placeholder);

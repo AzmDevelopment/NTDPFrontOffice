@@ -1,4 +1,5 @@
 import { Page, Locator } from '@playwright/test';
+import { SelfHealingLocator } from './SelfHealingLocator';
 
 /**
  * Enhanced Self-Healing Locator with AI-like capabilities
@@ -88,7 +89,6 @@ export class EnhancedSelfHealingLocator {
     // Final fallback: Use original self-healing logic
     console.log(`🔄 Falling back to original self-healing for ${options.identifier}`);
     try {
-      const { SelfHealingLocator } = require('./SelfHealingLocator');
       const originalSelfHealing = new SelfHealingLocator(this.page);
       
       if (options.role && options.text) {
@@ -358,14 +358,14 @@ export class EnhancedSelfHealingLocator {
     const fingerprint = this.elementFingerprints.get(identifier);
     if (!fingerprint) return null;
 
-    // Build selector from learned characteristics
+    // Build selector from learned characteristics using attribute selectors to avoid CSS injection
     let selector = fingerprint.tag;
-    
+
     if (fingerprint.attributes.id) {
-      selector += `#${fingerprint.attributes.id}`;
+      selector += `[id="${this.escapeCSSAttributeValue(fingerprint.attributes.id)}"]`;
     } else if (fingerprint.attributes.class) {
       const mainClass = fingerprint.attributes.class.split(' ')[0];
-      selector += `.${mainClass}`;
+      selector += `[class*="${this.escapeCSSAttributeValue(mainClass)}"]`;
     }
 
     try {
@@ -382,11 +382,14 @@ export class EnhancedSelfHealingLocator {
     const fingerprint = this.elementFingerprints.get(identifier);
     if (!fingerprint) return null;
 
-    // Try variations of learned attributes
+    // Try variations of learned attributes with escaped values to prevent CSS injection
+    const cls = this.escapeCSSAttributeValue(fingerprint.attributes.class?.split(' ')[0] || '');
+    const type = this.escapeCSSAttributeValue(fingerprint.attributes.type || '');
+    const name = this.escapeCSSAttributeValue(fingerprint.attributes.name || '');
     const variations = [
-      `${fingerprint.tag}[class*="${fingerprint.attributes.class?.split(' ')[0] || ''}"]`,
-      `${fingerprint.tag}[type="${fingerprint.attributes.type || ''}"]`,
-      `${fingerprint.tag}[name*="${fingerprint.attributes.name || ''}"]`
+      `${fingerprint.tag}[class*="${cls}"]`,
+      `${fingerprint.tag}[type="${type}"]`,
+      `${fingerprint.tag}[name*="${name}"]`
     ];
 
     for (const variation of variations) {
@@ -494,11 +497,23 @@ export class EnhancedSelfHealingLocator {
   importLearningData(data: string): void {
     try {
       const parsed = JSON.parse(data);
-      this.strategyHistory = new Map(Object.entries(parsed.strategies || {}));
-      this.elementFingerprints = new Map(Object.entries(parsed.fingerprints || {}));
+      if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+        console.warn('Invalid learning data: expected object');
+        return;
+      }
+      if (parsed.strategies && typeof parsed.strategies === 'object' && !Array.isArray(parsed.strategies)) {
+        this.strategyHistory = new Map(Object.entries(parsed.strategies));
+      }
+      if (parsed.fingerprints && typeof parsed.fingerprints === 'object' && !Array.isArray(parsed.fingerprints)) {
+        this.elementFingerprints = new Map(Object.entries(parsed.fingerprints));
+      }
     } catch (error) {
-      console.warn('Failed to import learning data:', error);
+      console.warn('Failed to import learning data');
     }
+  }
+
+  private escapeCSSAttributeValue(value: string): string {
+    return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
   }
 }
 
